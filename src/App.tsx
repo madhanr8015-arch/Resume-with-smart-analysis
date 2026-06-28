@@ -20,8 +20,10 @@ export default function App() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [analysisResult, setAnalysisResult] = useState<AnalysisResult | null>(null);
   const [activeModalPlan, setActiveModalPlan] = useState<string | null>(null);
+  const [invalidDocInfo, setInvalidDocInfo] = useState<{ documentType: string; reason: string } | null>(null);
 
   const stepsList = [
+    "Validating document type...",
     "Reading file payload...",
     "Extracting document node tree...",
     "Analyzing skills & keyword densities...",
@@ -66,10 +68,11 @@ export default function App() {
     setFile(selectedFile);
     setResumeText(textContent);
     setErrorMessage(null);
+    setInvalidDocInfo(null);
     setIsAnalyzing(true);
     setAnalyzeStep(0);
 
-    // Dynamic step ticking animation for elite feeling
+    // Dynamic step ticking animation (sped up)
     const interval = setInterval(() => {
       setAnalyzeStep((prev) => {
         if (prev < stepsList.length - 1) {
@@ -78,7 +81,7 @@ export default function App() {
         clearInterval(interval);
         return prev;
       });
-    }, 1200);
+    }, 400);
 
     try {
       let payload: any = {
@@ -113,15 +116,29 @@ export default function App() {
         throw new Error("Analysis failed. Please try again or check API key.");
       }
 
-      const result: AnalysisResult = await response.json();
+      const data = await response.json();
 
+      // ── Handle validation rejection responses ─────────────────────────────
+      if (data.error === true && (data.errorCode === "INVALID_DOCUMENT" || data.errorCode === "INVALID_FILE_TYPE" || data.errorCode === "INVALID_RESUME_CONTENT")) {
+        clearInterval(interval);
+        setIsAnalyzing(false);
+        setInvalidDocInfo({
+          documentType: data.documentType || "Unknown",
+          reason: data.reason || data.message
+        });
+        return;
+      }
+
+      const result: AnalysisResult = data;
+
+      // Complete immediately (removed long artificial delay)
       setTimeout(() => {
         clearInterval(interval);
         setAnalysisResult(result);
         setIsAnalyzing(false);
         setCurrentView("dashboard");
         window.scrollTo({ top: 0, behavior: "smooth" });
-      }, 1500);
+      }, 300);
 
     } catch (err: any) {
       clearInterval(interval);
@@ -175,6 +192,7 @@ export default function App() {
     setResumeText("");
     setAnalysisResult(null);
     setErrorMessage(null);
+    setInvalidDocInfo(null);
     setCurrentView("home");
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
@@ -231,13 +249,53 @@ export default function App() {
         )}
 
         {currentView === "analyzer" && (
-          <AnalyzerView
-            onAnalyze={handleAnalyze}
-            isAnalyzing={isAnalyzing}
-            analyzeStep={analyzeStep}
-            stepsList={stepsList}
-            onNavigate={handleNavigate}
-          />
+          <>
+            {/* Invalid Document Error Panel */}
+            {invalidDocInfo && !isAnalyzing && (
+              <div className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 mb-8">
+                <div className="bg-white border-2 border-rose-200 rounded-3xl p-8 text-center shadow-xl shadow-rose-50">
+                  <div className="w-16 h-16 rounded-2xl bg-rose-50 border border-rose-100 flex items-center justify-center mx-auto mb-5">
+                    <AlertCircle className="w-8 h-8 text-rose-500" />
+                  </div>
+                  <h2 className="text-xl font-black text-slate-900 mb-2">Invalid Document Detected</h2>
+                  <p className="text-sm text-slate-500 mb-4">
+                    We detected this file as a <strong className="text-rose-600">{invalidDocInfo.documentType}</strong>, not a resume or CV.
+                  </p>
+                  <div className="bg-rose-50/60 border border-rose-100 rounded-2xl px-5 py-3.5 mb-6 text-left">
+                    <span className="text-xs font-extrabold text-rose-700 uppercase tracking-wider block mb-1">AI Detection Reason</span>
+                    <p className="text-xs text-slate-600 leading-relaxed">{invalidDocInfo.reason}</p>
+                  </div>
+                  <div className="bg-slate-50 border border-slate-100 rounded-2xl p-4 mb-6 text-left">
+                    <span className="text-xs font-extrabold text-slate-600 uppercase tracking-wider block mb-2">✅ Accepted Documents</span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {["Resume (PDF)", "CV (PDF)", "Resume (DOCX)", "CV (DOCX)"].map(t => (
+                        <span key={t} className="px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-100 text-emerald-700 text-xs font-semibold">{t}</span>
+                      ))}
+                    </div>
+                    <span className="text-xs font-extrabold text-slate-600 uppercase tracking-wider block mt-3 mb-2">❌ Not Accepted</span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {["Assignments", "Research Papers", "Question Papers", "Hall Tickets", "Marksheets", "Aadhaar/PAN", "Passports", "Bank Statements", "Invoices", "Certificates only", "Project Reports", "Letters", "Notes", "Books", "Blank Pages"].map(t => (
+                        <span key={t} className="px-2.5 py-1 rounded-lg bg-slate-100 border border-slate-200 text-slate-500 text-xs font-semibold">{t}</span>
+                      ))}
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => setInvalidDocInfo(null)}
+                    className="w-full py-3.5 rounded-2xl bg-slate-900 hover:bg-blue-600 text-white font-bold text-sm transition-all cursor-pointer"
+                  >
+                    Try Again with a Valid Resume
+                  </button>
+                </div>
+              </div>
+            )}
+            <AnalyzerView
+              onAnalyze={handleAnalyze}
+              isAnalyzing={isAnalyzing}
+              analyzeStep={analyzeStep}
+              stepsList={stepsList}
+              onNavigate={handleNavigate}
+            />
+          </>
         )}
 
         {currentView === "dashboard" && analysisResult && (

@@ -35,11 +35,11 @@ export default function AnalyzerView({ onAnalyze, isAnalyzing, analyzeStep, step
     if (droppedFiles && droppedFiles.length > 0) {
       const droppedFile = droppedFiles[0];
       const ext = droppedFile.name.split('.').pop()?.toLowerCase();
-      if (ext === "pdf" || ext === "docx" || ext === "txt") {
+      if (ext === "pdf" || ext === "docx") {
         setFile(droppedFile);
         setPasteMode(false);
       } else {
-        setError("We support standard PDF, DOCX, or TXT formats. Alternatively, copy-paste your text.");
+        setError("Only PDF and DOCX resume files are supported. Please upload a valid resume file.");
       }
     }
   };
@@ -49,11 +49,11 @@ export default function AnalyzerView({ onAnalyze, isAnalyzing, analyzeStep, step
     if (e.target.files && e.target.files.length > 0) {
       const selectedFile = e.target.files[0];
       const ext = selectedFile.name.split('.').pop()?.toLowerCase();
-      if (ext === "pdf" || ext === "docx" || ext === "txt") {
+      if (ext === "pdf" || ext === "docx") {
         setFile(selectedFile);
         setPasteMode(false);
       } else {
-        setError("We support standard PDF, DOCX, or TXT formats. Alternatively, copy-paste your text.");
+        setError("Only PDF and DOCX resume files are supported. Please upload a valid resume file.");
       }
     }
   };
@@ -202,7 +202,7 @@ export default function AnalyzerView({ onAnalyze, isAnalyzing, analyzeStep, step
                 type="file"
                 ref={fileInputRef}
                 onChange={handleFileChange}
-                accept=".pdf,.docx,.txt"
+                accept=".pdf,.docx"
                 className="hidden"
               />
               <div className="w-14 h-14 rounded-2xl bg-slate-50 border border-slate-100 flex items-center justify-center text-slate-400 transition-transform hover:scale-105">
@@ -213,7 +213,7 @@ export default function AnalyzerView({ onAnalyze, isAnalyzing, analyzeStep, step
                   {file ? file.name : "Drag & drop your resume here"}
                 </p>
                 <p className="text-xs text-slate-400 mt-1">
-                  Supports PDF, Word (DOCX) or Text (TXT) files up to 10MB
+                  Supports PDF and Word (DOCX) files up to 50MB
                 </p>
               </div>
               {file && (

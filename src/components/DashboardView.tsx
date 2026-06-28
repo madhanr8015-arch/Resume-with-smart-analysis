@@ -10,7 +10,10 @@ import {
   ShieldCheck,
   CheckCircle,
   FileCheck,
-  Award
+  Award,
+  Target,
+  Hash,
+  Star
 } from "lucide-react";
 import { AnalysisResult } from "../types";
 
@@ -21,7 +24,22 @@ interface DashboardViewProps {
   onReset: () => void;
 }
 
+function getVerdictColor(status: string) {
+  if (status === "Excellent") return { bg: "bg-emerald-50", border: "border-emerald-200", text: "text-emerald-700", dot: "bg-emerald-500" };
+  if (status === "Good")      return { bg: "bg-blue-50",    border: "border-blue-200",    text: "text-blue-700",    dot: "bg-blue-500" };
+  if (status === "Average")   return { bg: "bg-amber-50",   border: "border-amber-200",   text: "text-amber-700",   dot: "bg-amber-500" };
+  return { bg: "bg-rose-50", border: "border-rose-200", text: "text-rose-700", dot: "bg-rose-500" };
+}
+
 export default function DashboardView({ result, fileName, onNavigate, onReset }: DashboardViewProps) {
+  const verdict = result.finalVerdict || { status: result.resumeRank || "Good", summary: result.resumeSummary || "" };
+  const vc = getVerdictColor(verdict.status);
+
+  const atsScore     = result.overallATSScore ?? result.atsScore ?? 0;
+  const resumeMatch  = result.resumeMatch ?? result.resumeQuality ?? 0;
+  const keywordScore = result.keywordScore ?? result.keywordMatch ?? 0;
+  const interviewScore = result.interviewPrep?.readinessScore ?? 78;
+
   return (
     <div id="dashboard-view" className="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 animate-fadeIn">
       
@@ -70,41 +88,42 @@ export default function DashboardView({ result, fileName, onNavigate, onReset }:
             </div>
           </div>
           <div className="flex items-baseline gap-1">
-            <span className="text-4xl font-extrabold tracking-tight text-slate-900">{result.atsScore}</span>
+            <span className="text-4xl font-extrabold tracking-tight text-slate-900">{atsScore}</span>
             <span className="text-xs text-slate-400">/ 100</span>
           </div>
           <p className="text-xs text-slate-500 mt-2">Overall parseability compatibility index</p>
         </div>
 
-        {/* Resume Score (Quality) Card */}
+        {/* Resume Match Score Card */}
         <div className="bg-white border border-slate-200 rounded-3xl p-6 shadow-xs relative overflow-hidden group hover:border-indigo-400 transition-all">
           <div className="absolute top-0 right-0 w-20 h-20 bg-indigo-50 rounded-bl-full -z-10 transition-colors group-hover:bg-indigo-100/50" />
           <div className="flex items-center justify-between mb-4">
-            <span className="text-xxs uppercase tracking-wider font-extrabold text-slate-400">Resume Score</span>
+            <span className="text-xxs uppercase tracking-wider font-extrabold text-slate-400">Resume Match</span>
             <div className="w-8 h-8 rounded-lg bg-indigo-50 flex items-center justify-center text-indigo-600">
-              <Award className="w-4 h-4" />
+              <Target className="w-4 h-4" />
             </div>
           </div>
           <div className="flex items-baseline gap-1">
-            <span className="text-4xl font-extrabold tracking-tight text-slate-900">{result.resumeQuality}</span>
+            <span className="text-4xl font-extrabold tracking-tight text-slate-900">{resumeMatch}</span>
             <span className="text-xs text-slate-400">/ 100</span>
           </div>
-          <p className="text-xs text-slate-500 mt-2">Grammar, flow, and structural design rating</p>
+          <p className="text-xs text-slate-500 mt-2">Industry standard alignment score</p>
         </div>
 
-        {/* Resume Rank Card */}
+        {/* Keyword Score Card */}
         <div className="bg-white border border-slate-200 rounded-3xl p-6 shadow-xs relative overflow-hidden group hover:border-emerald-400 transition-all">
           <div className="absolute top-0 right-0 w-20 h-20 bg-emerald-50 rounded-bl-full -z-10 transition-colors group-hover:bg-emerald-100/50" />
           <div className="flex items-center justify-between mb-4">
-            <span className="text-xxs uppercase tracking-wider font-extrabold text-slate-400">Resume Rank</span>
+            <span className="text-xxs uppercase tracking-wider font-extrabold text-slate-400">Keyword Score</span>
             <div className="w-8 h-8 rounded-lg bg-emerald-50 flex items-center justify-center text-emerald-600">
-              <TrendingUp className="w-4 h-4" />
+              <Hash className="w-4 h-4" />
             </div>
           </div>
           <div className="flex items-baseline gap-1">
-            <span className="text-2xl font-black tracking-tight text-slate-900">{result.resumeRank || "Good"}</span>
+            <span className="text-4xl font-extrabold tracking-tight text-slate-900">{keywordScore}</span>
+            <span className="text-xs text-slate-400">/ 100</span>
           </div>
-          <p className="text-xs text-slate-500 mt-3">Target category positioning rank</p>
+          <p className="text-xs text-slate-500 mt-2">ATS recruiter keyword density match</p>
         </div>
 
         {/* Interview Readiness Score Card */}
@@ -117,7 +136,7 @@ export default function DashboardView({ result, fileName, onNavigate, onReset }:
             </div>
           </div>
           <div className="flex items-baseline gap-1">
-            <span className="text-4xl font-extrabold tracking-tight text-slate-900">{result.interviewPrep?.readinessScore || 78}</span>
+            <span className="text-4xl font-extrabold tracking-tight text-slate-900">{interviewScore}</span>
             <span className="text-xs text-slate-400">/ 100</span>
           </div>
           <p className="text-xs text-slate-500 mt-2">Common & technical prep answer confidence</p>
@@ -125,31 +144,43 @@ export default function DashboardView({ result, fileName, onNavigate, onReset }:
 
       </div>
 
-      {/* Visual Charts section (Custom interactive SVGs) */}
+      {/* Final Verdict Banner */}
+      <div className={`${vc.bg} border ${vc.border} rounded-3xl p-6 sm:p-8 mb-10 flex flex-col sm:flex-row gap-4 items-start sm:items-center`}>
+        <div className={`w-10 h-10 rounded-2xl ${vc.bg} border ${vc.border} flex items-center justify-center shrink-0`}>
+          <Star className={`w-5 h-5 ${vc.text}`} />
+        </div>
+        <div className="flex-1">
+          <div className="flex items-center gap-2 mb-1">
+            <span className={`text-xs font-extrabold uppercase tracking-wider ${vc.text}`}>Final Verdict</span>
+            <span className={`px-2.5 py-0.5 rounded-full text-xs font-black ${vc.bg} ${vc.text} border ${vc.border}`}>
+              {verdict.status}
+            </span>
+          </div>
+          <p className="text-sm text-slate-700 font-medium leading-relaxed">{verdict.summary}</p>
+        </div>
+      </div>
+
+      {/* Visual Charts section */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-10">
         
-        {/* Skill Alignment & Quality Chart */}
+        {/* Skill Alignment Radar Chart */}
         <div className="bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 shadow-xs">
           <h3 className="text-base font-bold text-slate-900 mb-1">Interactive Alignment Matrix</h3>
           <p className="text-xs text-slate-400 mb-6">Visual analysis comparing detected attributes vs recruiter guidelines</p>
           
           <div className="relative w-full aspect-video max-h-64 flex items-center justify-center bg-slate-50 rounded-2xl border border-slate-100 overflow-hidden">
             <svg viewBox="0 0 100 100" className="w-4/5 h-4/5">
-              {/* Grid lines */}
               <circle cx="50" cy="50" r="40" stroke="#e2e8f0" strokeWidth="0.5" fill="none" />
               <circle cx="50" cy="50" r="30" stroke="#e2e8f0" strokeWidth="0.5" fill="none" />
               <circle cx="50" cy="50" r="20" stroke="#e2e8f0" strokeWidth="0.5" fill="none" />
               <circle cx="50" cy="50" r="10" stroke="#e2e8f0" strokeWidth="0.5" fill="none" />
-              
               <line x1="50" y1="10" x2="50" y2="90" stroke="#e2e8f0" strokeWidth="0.5" />
               <line x1="10" y1="50" x2="90" y2="50" stroke="#e2e8f0" strokeWidth="0.5" />
-
-              {/* Data points */}
               {(() => {
-                const topY = 50 - (result.atsScore / 100) * 40;
-                const rightX = 50 + (result.resumeQuality / 100) * 40;
-                const bottomY = 50 + (result.keywordMatch / 100) * 40;
-                const leftX = 50 - (result.readabilityScore / 100) * 40;
+                const topY    = 50 - (atsScore / 100) * 40;
+                const rightX  = 50 + ((result.skillsScore ?? 78) / 100) * 40;
+                const bottomY = 50 + (keywordScore / 100) * 40;
+                const leftX   = 50 - ((result.grammarScore ?? result.readabilityScore ?? 85) / 100) * 40;
                 return (
                   <>
                     <polygon
@@ -167,27 +198,27 @@ export default function DashboardView({ result, fileName, onNavigate, onReset }:
               })()}
             </svg>
             <span className="absolute top-2 left-1/2 -translate-x-1/2 text-[9px] font-black text-slate-400">ATS</span>
-            <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[9px] font-black text-slate-400">QUALITY</span>
+            <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[9px] font-black text-slate-400">SKILLS</span>
             <span className="absolute bottom-2 left-1/2 -translate-x-1/2 text-[9px] font-black text-slate-400">KEYWORDS</span>
-            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[9px] font-black text-slate-400">READABILITY</span>
+            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[9px] font-black text-slate-400">GRAMMAR</span>
           </div>
 
           <div className="grid grid-cols-2 gap-4 mt-6">
             <div className="flex items-center gap-2">
               <span className="w-2.5 h-2.5 rounded-full bg-blue-600 shrink-0" />
-              <span className="text-xs text-slate-600 font-semibold">ATS Score: {result.atsScore}%</span>
+              <span className="text-xs text-slate-600 font-semibold">ATS Score: {atsScore}%</span>
             </div>
             <div className="flex items-center gap-2">
               <span className="w-2.5 h-2.5 rounded-full bg-indigo-600 shrink-0" />
-              <span className="text-xs text-slate-600 font-semibold">Quality score: {result.resumeQuality}%</span>
+              <span className="text-xs text-slate-600 font-semibold">Skills Score: {result.skillsScore ?? 78}%</span>
             </div>
             <div className="flex items-center gap-2">
               <span className="w-2.5 h-2.5 rounded-full bg-emerald-600 shrink-0" />
-              <span className="text-xs text-slate-600 font-semibold">Keyword Match: {result.keywordMatch}%</span>
+              <span className="text-xs text-slate-600 font-semibold">Keyword Match: {keywordScore}%</span>
             </div>
             <div className="flex items-center gap-2">
               <span className="w-2.5 h-2.5 rounded-full bg-amber-600 shrink-0" />
-              <span className="text-xs text-slate-600 font-semibold">Readability: {result.readabilityScore}%</span>
+              <span className="text-xs text-slate-600 font-semibold">Grammar: {result.grammarScore ?? result.readabilityScore ?? 85}%</span>
             </div>
           </div>
         </div>
@@ -198,7 +229,7 @@ export default function DashboardView({ result, fileName, onNavigate, onReset }:
           <p className="text-xs text-slate-400 mb-6">Estimated market compatibilities across analyzed domains</p>
           
           <div className="space-y-4 max-h-64 overflow-y-auto pr-2">
-            {result.jobMatches.map((job, idx) => (
+            {(result.jobMatches || []).map((job, idx) => (
               <div key={idx} className="p-3 bg-slate-50 border border-slate-100 rounded-xl hover:bg-slate-100/50 transition-colors">
                 <div className="flex items-center justify-between gap-2 mb-1.5">
                   <span className="text-xs font-bold text-slate-800">{job.role}</span>

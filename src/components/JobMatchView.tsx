@@ -92,7 +92,8 @@ export default function JobMatchView({ result, onNavigate }: JobMatchViewProps) 
                     <span className="text-xxs uppercase tracking-wider font-black text-slate-400 block mb-2">Required Core Skills</span>
                     <div className="flex flex-wrap gap-1.5">
                       {job.requiredSkills.map((skill, sIdx) => {
-                        const hasSkill = result.skillsDetected.some(s => s.toLowerCase().includes(skill.toLowerCase()) || skill.toLowerCase().includes(s.toLowerCase()));
+                        const detectedSkills = result.technicalSkills || result.skillsDetected || [];
+                        const hasSkill = detectedSkills.some(s => s.toLowerCase().includes(skill.toLowerCase()) || skill.toLowerCase().includes(s.toLowerCase()));
                         return (
                           <span
                             key={sIdx}
