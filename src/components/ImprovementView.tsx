@@ -1,0 +1,215 @@
+import { useState } from "react";
+import { Check, Copy, Download, ArrowLeftRight, Sparkles, FileText, FileCheck, ArrowLeft } from "lucide-react";
+import { AnalysisResult } from "../types";
+
+interface ImprovementViewProps {
+  result: AnalysisResult;
+  onNavigate: (view: "home" | "analyzer" | "dashboard" | "report" | "improver" | "jobs" | "interview") => void;
+}
+
+export default function ImprovementView({ result, onNavigate }: ImprovementViewProps) {
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
+
+  const copyToClipboard = (text: string, key: string) => {
+    navigator.clipboard.writeText(text);
+    setCopiedKey(key);
+    setTimeout(() => setCopiedKey(null), 2000);
+  };
+
+  const downloadAsTextFile = () => {
+    const content = `==================================================
+AI OPTIMIZED RESUME REWRITE
+==================================================
+
+1. PROFESSIONAL SUMMARY
+--------------------------------------------------
+${result.improvedResume.improvedSummary}
+
+2. PROFESSIONAL EXPERIENCE BULLETS (STAR FRAMEWORK)
+--------------------------------------------------
+${result.improvedResume.improvedExperience}
+
+3. SKILLS INVENTORY (ATS OPTIMIZED)
+--------------------------------------------------
+${result.improvedResume.improvedSkills.join(", ")}
+
+4. HIGHLIGHT PROJECTS TEMPLATES
+--------------------------------------------------
+${result.improvedResume.improvedProjects}
+
+==================================================
+Generated via AI Resume Analyzer
+==================================================`;
+
+    const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "AI_Optimized_Resume_Upgrades.txt";
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+  return (
+    <div id="improvement-view" className="py-8 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 animate-fadeIn">
+      {/* Back Button */}
+      <div className="mb-4">
+        <button
+          onClick={() => onNavigate("dashboard")}
+          className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-blue-600 transition-colors group cursor-pointer"
+        >
+          <ArrowLeft className="w-4 h-4 transition-transform group-hover:-translate-x-0.5" />
+          <span>Exit to Workspace Dashboard</span>
+        </button>
+      </div>
+      
+      {/* Page Header */}
+      <div className="mb-8 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-slate-900 flex items-center gap-2.5">
+            <Sparkles className="w-6.5 h-6.5 text-blue-600 animate-pulse" />
+            <span>AI Resume Improvement Companion</span>
+          </h1>
+          <p className="text-sm text-slate-500 mt-1">
+            Compare original resume content with AI rewrites written strictly according to the STAR framework.
+          </p>
+        </div>
+        <button
+          onClick={downloadAsTextFile}
+          className="px-5 py-3 bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs rounded-xl cursor-pointer transition-all flex items-center gap-2 shadow-md shadow-slate-100"
+        >
+          <Download className="w-4 h-4" />
+          <span>Download Optimized Resume (.txt)</span>
+        </button>
+      </div>
+
+      {/* Comparison Workspace */}
+      <div className="space-y-10">
+        
+        {/* Summary Comparison */}
+        <div className="bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 shadow-xs">
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
+            <h3 className="text-base font-bold text-slate-800 flex items-center gap-2">
+              <FileText className="w-5 h-5 text-indigo-600" />
+              <span>Professional Summary Optimization</span>
+            </h3>
+            <button
+              onClick={() => copyToClipboard(result.improvedResume.improvedSummary, "summary")}
+              className="px-3.5 py-1.5 bg-slate-50 border border-slate-200 hover:border-slate-300 rounded-xl text-xs font-semibold text-slate-700 flex items-center gap-1.5 transition-all cursor-pointer"
+            >
+              {copiedKey === "summary" ? (
+                <>
+                  <Check className="w-3.5 h-3.5 text-emerald-600" />
+                  <span>Copied!</span>
+                </>
+              ) : (
+                <>
+                  <Copy className="w-3.5 h-3.5" />
+                  <span>Copy Optimized Summary</span>
+                </>
+              )}
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
+            {/* Before */}
+            <div className="p-5 rounded-2xl bg-rose-50/20 border border-rose-100/50 flex flex-col">
+              <span className="text-xxs uppercase tracking-wider font-extrabold text-rose-700 mb-2">Original summary</span>
+              <p className="text-xs text-slate-500 italic leading-relaxed flex-1">
+                &ldquo;{result.improvedResume.originalSummary || "No original summary parsed. Copy paste resume to view."}&rdquo;
+              </p>
+            </div>
+            {/* After */}
+            <div className="p-5 rounded-2xl bg-emerald-50/20 border border-emerald-100/50 flex flex-col relative overflow-hidden">
+              <div className="absolute top-0 right-0 w-16 h-16 bg-emerald-500/5 rounded-bl-full pointer-events-none" />
+              <span className="text-xxs uppercase tracking-wider font-extrabold text-emerald-700 mb-2">AI Optimized (Active Focus)</span>
+              <p className="text-xs text-slate-800 font-semibold leading-relaxed flex-1">
+                &ldquo;{result.improvedResume.improvedSummary}&rdquo;
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* Experience Optimization */}
+        <div className="bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 shadow-xs">
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
+            <h3 className="text-base font-bold text-slate-800 flex items-center gap-2">
+              <FileCheck className="w-5 h-5 text-indigo-600" />
+              <span>Work Experience Bullets Rewriter</span>
+            </h3>
+            <button
+              onClick={() => copyToClipboard(result.improvedResume.improvedExperience, "experience")}
+              className="px-3.5 py-1.5 bg-slate-50 border border-slate-200 hover:border-slate-300 rounded-xl text-xs font-semibold text-slate-700 flex items-center gap-1.5 transition-all cursor-pointer"
+            >
+              {copiedKey === "experience" ? (
+                <>
+                  <Check className="w-3.5 h-3.5 text-emerald-600" />
+                  <span>Copied!</span>
+                </>
+              ) : (
+                <>
+                  <Copy className="w-3.5 h-3.5" />
+                  <span>Copy Experience Bullets</span>
+                </>
+              )}
+            </button>
+          </div>
+
+          <div className="p-5 rounded-2xl bg-slate-50/80 border border-slate-150 mb-6">
+            <div className="flex gap-2.5 items-start">
+              <ArrowLeftRight className="w-5 h-5 text-blue-500 shrink-0 mt-0.5" />
+              <div>
+                <span className="text-xs font-bold text-slate-800">STAR Methodology Optimization</span>
+                <p className="text-xxs text-slate-400 mt-0.5 leading-relaxed">
+                  Notice how boring passive words are replaced with metrics-focused actions. Bold titles highlight business outcomes.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="bg-slate-900 rounded-2xl p-6 border border-slate-800">
+            <div className="text-xxs uppercase font-black tracking-wider text-slate-500 mb-3 font-sans">Optimized markdown output</div>
+            <pre className="text-xs text-slate-200 font-mono whitespace-pre-wrap leading-relaxed overflow-x-auto pr-2">
+              {result.improvedResume.improvedExperience}
+            </pre>
+          </div>
+        </div>
+
+        {/* Projects Guidance template */}
+        <div className="bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 shadow-xs">
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
+            <h3 className="text-base font-bold text-slate-800 flex items-center gap-2">
+              <Sparkles className="w-5 h-5 text-blue-500" />
+              <span>AI Optimized Project Showcase Templates</span>
+            </h3>
+            <button
+              onClick={() => copyToClipboard(result.improvedResume.improvedProjects, "projects")}
+              className="px-3.5 py-1.5 bg-slate-50 border border-slate-200 hover:border-slate-300 rounded-xl text-xs font-semibold text-slate-700 flex items-center gap-1.5 transition-all cursor-pointer"
+            >
+              {copiedKey === "projects" ? (
+                <>
+                  <Check className="w-3.5 h-3.5 text-emerald-600" />
+                  <span>Copied!</span>
+                </>
+              ) : (
+                <>
+                  <Copy className="w-3.5 h-3.5" />
+                  <span>Copy Projects Template</span>
+                </>
+              )}
+            </button>
+          </div>
+
+          <div className="bg-slate-900 rounded-2xl p-6 border border-slate-800">
+            <pre className="text-xs text-slate-200 font-mono whitespace-pre-wrap leading-relaxed overflow-x-auto pr-2">
+              {result.improvedResume.improvedProjects}
+            </pre>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+  );
+}
